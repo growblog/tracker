@@ -52,8 +52,33 @@
 		}
 	}
 
-	function sendHeartbeat(id, t, e) {
-		sendImg(API + 'views/' + id + '/heartbeat?t=' + t + '&e=' + encodeURIComponent(e) + '&sp=' + maxScrollPercent);
+	function sendBeaconHeartbeat(id, t, e, sp) {
+		var url = API + 'v3/views/' + id + '/heartbeat';
+		var data = JSON.stringify({
+			A: t,
+			B: e,
+			D: sp
+		});
+		
+		var sent = false;
+		if (navigator.sendBeacon) {
+			try {
+				sent = navigator.sendBeacon(url, data);
+			} catch (err) {}
+		}
+		
+		if (!sent) {
+			// Fallback to GET with image
+			sendImg(API + 'views/' + id + '/heartbeat?t=' + t + '&e=' + encodeURIComponent(e) + '&sp=' + sp);
+		}
+	}
+
+	function sendHeartbeat(id, t, e, isExit) {
+		if (isExit) {
+			sendBeaconHeartbeat(id, t, e, maxScrollPercent);
+		} else {
+			sendImg(API + 'views/' + id + '/heartbeat?t=' + t + '&e=' + encodeURIComponent(e) + '&sp=' + maxScrollPercent);
+		}
 	}
 
 	function sendClick(data) {
@@ -158,7 +183,7 @@
 				var proceed = visitID && (onlyOnce || isExit);
 				if (proceed) {
 					lastHeartbeat = now;
-					sendHeartbeat(visitID, visitTime, event);
+					sendHeartbeat(visitID, visitTime, event, isExit);
 				}
 			};
 			var updateTime = function () {
