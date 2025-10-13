@@ -191,7 +191,7 @@
 				}
 			});
 			['focus', 'focusin', 'pageshow'].forEach(ev => addEvent(win, ev, () => handleEnter(ev)));
-			['blur', 'focusout', 'pagehide', 'beforeunload', 'unload'].forEach(ev => addEvent(win, ev, () => handleExit(ev)));
+			['blur', 'focusout', 'pagehide'].forEach(ev => addEvent(win, ev, () => handleExit(ev)));
 
 			var isActive = (typeof doc.hasFocus === 'function' && doc.hasFocus()) || doc.visibilityState === 'visible';
 			if (isActive) {
