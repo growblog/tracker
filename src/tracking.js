@@ -1,12 +1,12 @@
 (function (win, doc, loc) {
 	var init = true;
 	var visitID = null;
-	var scriptEl = doc.querySelector('[src*="t.ghostboard.io"]');
-	var API = 'https://api.ghostboard.io/';
+	var scriptEl = doc.querySelector('[src*="t.growblog.io"]');
+	var API = 'https://api.growblog.io/';
 	var BLOG_ID = scriptEl && scriptEl.getAttribute('data-gbid');
 	if (!BLOG_ID) {
 		console.warn(
-			'👉 Please check your Ghostboard tracking code, it looks invalid. More info: https://ghostboard.io/blog/how-to-setup-ghostboard/'
+			'👉 Please check your Growblog tracking code, it looks invalid. More info: https://growblog.io/blog/how-to-setup-ghostboard/'
 		);
 		return false;
 	}
