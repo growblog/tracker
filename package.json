@@ -9,8 +9,8 @@
   },
   "license": "MIT",
   "engines": {
-    "node": ">=10",
-    "npm": ">6"
+    "node": ">=24",
+    "npm": ">=10"
   },
   "scripts": {
     "prettier": "prettier ./src --write",
@@ -19,11 +19,13 @@
     "tag-minor": "npm version minor && npm run push-tag",
     "tag-fix": "npm version patch && npm run push-tag",
     "push-tag": "git push --tags",
-    "deploy": "aws s3 sync public/ s3://t.ghostboard.io --acl public-read --exclude '*.DS_Store*' --profile ghostboard",
+    "deploy": "npm run deploy:ghostboard && npm run deploy:growblog",
+    "deploy:ghostboard": "aws s3 sync public/ s3://t.ghostboard.io --acl public-read --exclude '*.DS_Store*' --profile ghostboard",
+    "deploy:growblog": "aws s3 sync public/ s3://t.growblog.io --exclude '*.DS_Store*' --profile ghostboard",
     "download": "aws s3 sync s3://t.ghostboard.io ./public/ --profile ghostboard"
   },
   "devDependencies": {
-    "grunt": "1.6.1",
+    "grunt": "^1.6.3",
     "grunt-cli": "1.4.3",
     "grunt-contrib-clean": "~2.0.1",
     "grunt-contrib-uglify": "^5.2.2",

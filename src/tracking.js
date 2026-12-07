@@ -1,12 +1,20 @@
 (function (win, doc, loc) {
 	var init = true;
 	var visitID = null;
-	var scriptEl = doc.querySelector('[src*="t.growblog.io"]');
-	var API = 'https://api.growblog.io/';
+	// Support both CDN hostnames (Ghostboard + Growblog rebrand)
+	var scriptEl = doc.querySelector(
+		'[src*="t.ghostboard.io"], [src*="t.growblog.io"]'
+	);
+	var scriptSrc =
+		(scriptEl && (scriptEl.getAttribute('src') || scriptEl.src)) || '';
+	var useGhostboard = scriptSrc.indexOf('t.ghostboard.io') !== -1;
+	var API = useGhostboard
+		? 'https://api.ghostboard.io/'
+		: 'https://api.growblog.io/';
 	var BLOG_ID = scriptEl && scriptEl.getAttribute('data-gbid');
 	if (!BLOG_ID) {
 		console.warn(
-			'👉 Please check your Growblog tracking code, it looks invalid. More info: https://growblog.io/blog/how-to-setup-ghostboard/'
+			'👉 Please check your Growblog tracking code, it looks invalid. More info: https://blog.growblog.io/how-to-set-up-growblog/'
 		);
 		return false;
 	}
