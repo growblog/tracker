@@ -167,6 +167,7 @@
 					return false;
 				}
 				savingVisit = true;
+				maxScrollPercent = 0;
 				visitData.G = e;
 				visitTime = 0;
 				var xhr = getAjax();
@@ -211,9 +212,6 @@
 			var handleExit = function (e) {
 				updateTime();
 				heartbeat(e, true);
-				if (isMobile) {
-					visitID = null;
-				}
 			};
 			addEvent(doc, 'visibilitychange', function () {
 				if (doc.visibilityState === 'hidden') {
