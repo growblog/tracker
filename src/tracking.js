@@ -175,13 +175,20 @@
 				xhr.open('POST', API + 'v3/views/' + BLOG_ID, true);
 				xhr.setRequestHeader('Content-Type', 'application/json; charset=utf-8');
 				xhr.onreadystatechange = function () {
+					// Only unlock once the request is finished: unlocking on the
+					// intermediate states let a focus event start a second visit.
+					if (xhr.readyState !== XMLHttpRequest.DONE) {
+						return;
+					}
 					savingVisit = false;
-					if (xhr.readyState === XMLHttpRequest.DONE && xhr.status === 200) {
-						var response = JSON.parse(xhr.responseText);
-						visitID = response.id;
-						if (response.tc) {
-							listenToClicks();
-						}
+					if (xhr.status === 200) {
+						try {
+							var response = JSON.parse(xhr.responseText);
+							visitID = response.id;
+							if (response.tc) {
+								listenToClicks();
+							}
+						} catch (err) {}
 					}
 				};
 				xhr.send(JSON.stringify(visitData));
