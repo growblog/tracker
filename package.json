@@ -22,7 +22,8 @@
     "deploy": "npm run deploy:ghostboard && npm run deploy:growblog",
     "deploy:ghostboard": "aws s3 sync public/ s3://t.ghostboard.io --acl public-read --exclude '*.DS_Store*' --profile ghostboard",
     "deploy:growblog": "aws s3 sync public/ s3://t.growblog.io --exclude '*.DS_Store*' --profile ghostboard",
-    "download": "aws s3 sync s3://t.ghostboard.io ./public/ --profile ghostboard"
+    "download": "aws s3 sync s3://t.ghostboard.io ./public/ --profile ghostboard",
+    "test": "node --test 'test/*.test.js'"
   },
   "devDependencies": {
     "grunt": "^1.6.3",

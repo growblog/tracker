@@ -159,7 +159,8 @@
 			if (metaGenerator && metaGenerator.content) {
 				visitData.E = metaGenerator.content;
 			}
-			var startDate = null;
+			// Start of the current active (visible and focused) span; null while away.
+			var activeSince = null;
 			var lastHeartbeat = null;
 			var savingVisit = false;
 			var newVisit = function (e) {
@@ -202,22 +203,28 @@
 					sendHeartbeat(visitID, visitTime, event, isExit);
 				}
 			};
-			var updateTime = function () {
-				var now = new Date().getTime();
-				var spentTime = now - startDate;
-				if (spentTime > 0) {
-					visitTime += parseInt(spentTime / 1000, 10);
-					startDate = now;
+			// Several exit events fire for one departure (blur, hidden, pagehide):
+			// only the first one closes the active span, so time away is never counted.
+			var closeActiveSpan = function () {
+				if (activeSince === null) {
+					return;
 				}
+				var spentTime = new Date().getTime() - activeSince;
+				if (spentTime > 0) {
+					visitTime += Math.floor(spentTime / 1000);
+				}
+				activeSince = null;
 			};
 			var handleEnter = function (e) {
-				startDate = new Date().getTime();
+				if (activeSince === null) {
+					activeSince = new Date().getTime();
+				}
 				if (!visitID) {
 					newVisit(e);
 				}
 			};
 			var handleExit = function (e) {
-				updateTime();
+				closeActiveSpan();
 				heartbeat(e, true);
 			};
 			addEvent(doc, 'visibilitychange', function () {
@@ -238,39 +245,57 @@
 		} catch (e) {}
 	}
 
+	var listeningToClicks = false;
+	// One delegated listener: a click inside a link counts once, for that link,
+	// even when the click lands on a child such as <strong> or <img>.
 	function listenToClicks() {
-		var links = doc.querySelectorAll('a, img');
-		for (var i = 0; i < links.length; i++) {
-			if (!links[i].dataset.tracked) {
-				links[i].dataset.tracked = "true";
-				addEvent(links[i], 'click', function (e) {
-					onLinkClick(e);
-				});
-			}
+		if (listeningToClicks) {
+			return;
 		}
+		listeningToClicks = true;
+		addEvent(doc, 'click', onDocumentClick);
 	}
 
-	function onLinkClick(e) {
-		if (!e) {
-			return false;
+	function closestLink(node) {
+		while (node && node !== doc) {
+			if (node.tagName === 'A') {
+				return node;
+			}
+			node = node.parentNode;
 		}
-		var target = e.target || e.currentTarget;
-		var text = target.innerText || target.title;
-		var image = target.currentSrc;
-		var proceed = target && (text || image);
-		if (!proceed) {
-			return false;
+		return null;
+	}
+
+	function clickParams(target) {
+		var link = closestLink(target);
+		var isImage = target.tagName === 'IMG';
+		var element = link || (isImage ? target : null);
+		if (!element) {
+			return null;
+		}
+		var text = element.innerText || element.title;
+		var image = isImage ? target.currentSrc || target.src : '';
+		if (!text && !image) {
+			return null;
 		}
 		var params = [];
-		if (target.href) {
-			params.push(['l', target.href]);
+		if (link && link.href) {
+			params.push(['l', link.href]);
 		}
 		if (text) {
 			params.push(['a', text]);
-		} else if (image) {
+		} else {
 			params.push(['i', image]);
 		}
-		sendClick(params);
+		return params;
+	}
+
+	function onDocumentClick(e) {
+		var target = e && (e.target || e.srcElement);
+		var params = target && clickParams(target);
+		if (params) {
+			sendClick(params);
+		}
 	}
 
 	addEvent(doc, 'DOMContentLoaded', runGB);
