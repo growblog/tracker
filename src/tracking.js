@@ -1,6 +1,8 @@
 (function (win, doc, loc) {
 	var init = true;
 	var visitID = null;
+	var MAX_VISIT_RETRIES = 3;
+	var FIRST_RETRY_DELAY_MS = 5000;
 	// Support both CDN hostnames (Ghostboard + Growblog rebrand)
 	var scriptEl = doc.querySelector(
 		'[src*="t.ghostboard.io"], [src*="t.growblog.io"]'
@@ -94,7 +96,20 @@
 		for (var i = 0, total = data.length; i < total; i++) {
 			path += (i === 0 ? '' : '&') + data[i][0] + '=' + encodeURIComponent(data[i][1]);
 		}
-		sendImg(path);
+		sendSurvivingNavigation(path);
+	}
+
+	// The browser cancels a pending image when the click leaves the page, but
+	// not a keepalive request. A rejection is ignored: leaving the page also
+	// rejects, with the request already sent, and repeating it counts two clicks.
+	function sendSurvivingNavigation(url) {
+		try {
+			if ('keepalive' in win.Request.prototype) {
+				win.fetch(url, { keepalive: true, mode: 'no-cors', credentials: 'include' }).catch(function () {});
+				return;
+			}
+		} catch (e) {}
+		sendImg(url);
 	}
 
 	function getReferrer() {
@@ -162,26 +177,41 @@
 			// Start of the current active (visible and focused) span; null while away.
 			var activeSince = null;
 			var lastHeartbeat = null;
-			var savingVisit = false;
+			// False while a visit is being saved, and for good once the API has
+			// answered: only a visit that may not have arrived is sent again.
+			var canSaveVisit = true;
+			var visitRetries = 0;
+			var retryAt = 0;
+			var allowRetryLater = function () {
+				if (visitRetries >= MAX_VISIT_RETRIES) {
+					return;
+				}
+				retryAt = new Date().getTime() + FIRST_RETRY_DELAY_MS * Math.pow(3, visitRetries);
+				visitRetries++;
+				canSaveVisit = true;
+			};
 			var newVisit = function (e) {
-				if (visitID || savingVisit) {
+				if (!canSaveVisit || new Date().getTime() < retryAt) {
 					return false;
 				}
-				savingVisit = true;
+				canSaveVisit = false;
 				maxScrollPercent = 0;
 				visitData.G = e;
 				visitTime = 0;
 				var xhr = getAjax();
+				// Without ajax the noscript pixel has already counted the visit.
 				if (!xhr) return false;
 				xhr.open('POST', API + 'v3/views/' + BLOG_ID, true);
 				xhr.setRequestHeader('Content-Type', 'application/json; charset=utf-8');
 				xhr.onreadystatechange = function () {
-					// Only unlock once the request is finished: unlocking on the
-					// intermediate states let a focus event start a second visit.
 					if (xhr.readyState !== XMLHttpRequest.DONE) {
 						return;
 					}
-					savingVisit = false;
+					// 0 is a network error. A 4xx would be rejected again.
+					if (xhr.status === 0 || xhr.status >= 500) {
+						allowRetryLater();
+						return;
+					}
 					if (xhr.status === 200) {
 						try {
 							var response = JSON.parse(xhr.responseText);
